@@ -1,0 +1,36 @@
+# Daily cron job to sync Google reviews and auto-post AI replies.
+# FREE if your repo is public. Runs every day at 9:00 AM UTC.
+#
+# Setup:
+# 1. Push this repo to GitHub
+# 2. Go to repo Settings > Secrets and Variables > Actions
+# 3. Add a secret called APP_URL with your deployed URL (e.g. https://yourapp.com)
+# 4. Add a secret called CRON_SECRET with the value from your .env CRON_SECRET
+#
+# To test immediately, go to Actions tab > "Daily Review Sync" > Run workflow.
+
+name: Daily Review Sync
+
+on:
+  schedule:
+    # Runs at 9:00 AM UTC every day (adjust for your timezone)
+    - cron: "0 9 * * *"
+  workflow_dispatch: # Allows manual triggering from the Actions tab
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Google Review Sync
+        run: |
+          RESPONSE=$(curl -s -w "\n%{http_code}" -X POST \
+            "${{ secrets.APP_URL }}/api/cron/google-reviews?secret=${{ secrets.CRON_SECRET }}")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | head -n -1)
+          echo "HTTP Status: $HTTP_CODE"
+          echo "Response: $BODY"
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "Cron job failed!"
+            exit 1
+          fi
+          echo "Cron job completed successfully."

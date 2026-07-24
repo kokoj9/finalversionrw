@@ -1,0 +1,127 @@
+// Review Reputation Engine - database schema
+// Single source of truth for the agency + client SaaS
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // LOCAL SANDBOX: SQLite (port 5432 blocked). PRODUCTION: change to "postgresql".
+  // On Vercel: set provider = "sqlite" and DATABASE_URL to your Supabase URL.
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   @default("CLIENT") // ADMIN | CLIENT
+  clientId  String?
+  createdAt DateTime @default(now())
+  client    Client?  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+}
+
+model Client {
+  id                  String      @id @default(cuid())
+  businessName        String
+  industry            String
+  contactName         String
+  googleProfileUrl    String
+  googleBusinessId    String?     // Google Business Profile location/account ID
+  googleRefreshToken  String?     // per-client OAuth refresh token (AES-256-GCM encrypted at rest)
+  googleConnected     Boolean     @default(false) // true after the client completes Google OAuth
+  googleConnectedAt   DateTime?
+  serviceProvided     String?     // the service they provide, used for SEO in AI replies
+  crmType             String      @default("OTHER") // JOBBER | HOUSECALL_PRO | GHL | OTHER
+  twilioNumber        String
+  smartRouterSlug     String      @unique
+  webhookConnected    Boolean     @default(false) // agency marks once they paste the webhook into the CRM
+  bccEmail            String?     @unique // generated unique BCC email for invoice-triggered asks
+  avgRating           Float       @default(0)
+  totalReviews        Int         @default(0)
+  reviewsThisMonth    Int         @default(0)
+  pendingReplies      Int         @default(0)
+  status              String      @default("ACTIVE") // ACTIVE | PAUSED
+  plan                String      @default("GROWTH") // STARTER | GROWTH | SCALE
+  monthlyFee          Int         @default(200)
+  createdAt           DateTime    @default(now())
+  users               User[]
+  contacts            Contact[]
+  campaigns           Campaign[]
+  reviews             Review[]
+  activities          Activity[]
+}
+
+model Contact {
+  id        String         @id @default(cuid())
+  clientId  String
+  phone     String
+  firstName String?
+  lastName  String?
+  status    String         @default("ACTIVE") // ACTIVE | OPTED_OUT | REPLIED
+  sentiment String?        // POSITIVE | NEUTRAL | NEGATIVE (from smart routing)
+  createdAt DateTime       @default(now())
+  client    Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  sends     CampaignSend[]
+}
+
+model Campaign {
+  id            String         @id @default(cuid())
+  clientId      String
+  name          String
+  message       String
+  twilioNumber  String
+  type          String         @default("DRIP") // DRIP (bulk blast) | WEBHOOK (single triggered send)
+  status        String         @default("DRAFT") // DRAFT | SENDING | COMPLETED | PAUSED
+  totalContacts Int            @default(0)
+  sentCount     Int            @default(0)
+  reviewCount   Int            @default(0)
+  optOutCount   Int            @default(0)
+  dailyLimit    Int            @default(25)
+  createdAt     DateTime       @default(now())
+  launchedAt    DateTime?
+  completedAt   DateTime?
+  lastTickAt    DateTime?
+  client        Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  sends         CampaignSend[]
+}
+
+model CampaignSend {
+  id          String    @id @default(cuid())
+  campaignId  String
+  contactId   String?
+  phone       String
+  status      String    @default("PENDING") // PENDING | SENT | FAILED | OPTED_OUT
+  sentAt      DateTime?
+  campaign    Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contact     Contact?  @relation(fields: [contactId], references: [id])
+}
+
+model Review {
+  id             String   @id @default(cuid())
+  clientId       String
+  authorName     String
+  authorInitials String
+  rating         Int
+  text           String
+  sentiment      String   // POSITIVE | NEUTRAL | NEGATIVE
+  aiReply        String?
+  replyStatus    String   @default("PENDING") // PENDING | APPROVED | POSTED | EDITED | AUTO_POSTED | DRAFT
+  autoPosted     Boolean  @default(false) // true when the cron auto-posted a 4-5 star reply
+  source         String   @default("GOOGLE") // GOOGLE | SMART_ROUTER | WEBHOOK | BCC
+  reviewDate     DateTime
+  postedAt       DateTime?
+  createdAt      DateTime @default(now())
+  client         Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+}
+
+model Activity {
+  id        String   @id @default(cuid())
+  clientId  String?
+  type      String   // SMS_SENT | REVIEW_RECEIVED | REPLY_APPROVED | CAMPAIGN_LAUNCHED | CLIENT_ADDED | OPT_OUT | CLIENT_LOGIN | WEBHOOK_RECEIVED | BCC_RECEIVED | AUTO_REPLY_POSTED | NEGATIVE_DRAFT | WEBHOOK_CONNECTED
+  message   String
+  createdAt DateTime @default(now())
+  client    Client?  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+}
