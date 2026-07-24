@@ -60,3 +60,6 @@ coverage/
 *.pem
 *.key
 *.cert
+
+# Sandbox mount points (can't be archived)
+upload/
