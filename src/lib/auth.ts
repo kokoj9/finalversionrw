@@ -49,7 +49,7 @@ export function decodeSession(token: string): { uid: string; t: number } | null 
   }
 }
 
-export async function setSessionCookie(userId: string) {
+export async function setSessionCookie(userId: string): Promise<string> {
   const token = encodeSession(userId);
   const store = await cookies();
   store.set(SESSION_COOKIE, token, {
@@ -59,6 +59,24 @@ export async function setSessionCookie(userId: string) {
     path: "/",
     maxAge: MAX_AGE,
   });
+  return token;
+}
+
+/**
+ * Get the Set-Cookie header value for a session token (use when returning
+ * NextResponse.json directly, since cookies().set() doesn't propagate).
+ */
+export function getSessionCookieHeader(userId: string): string {
+  const token = encodeSession(userId);
+  const parts = [
+    `${SESSION_COOKIE}=${token}`,
+    "HttpOnly",
+    "SameSite=Lax",
+    "Path=/",
+    `Max-Age=${MAX_AGE}`,
+  ];
+  if (config.nodeEnv === "production") parts.push("Secure");
+  return parts.join("; ");
 }
 
 export async function clearSessionCookie() {

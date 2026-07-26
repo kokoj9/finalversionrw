@@ -15,6 +15,7 @@ import {
   Info,
   Mail,
   Copy,
+  Lock,
   type LucideIcon,
 } from "lucide-react";
 import { useAppStore } from "@/lib/store";
@@ -77,6 +78,51 @@ export function ClientSettings() {
     optOut: false,
     weeklySummary: true,
   });
+  const [currentPwd, setCurrentPwd] = useState("");
+  const [newPwd, setNewPwd] = useState("");
+  const [changingPwd, setChangingPwd] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [emailPwd, setEmailPwd] = useState("");
+  const [changingEmail, setChangingEmail] = useState(false);
+
+  async function handleChangePassword() {
+    setChangingPwd(true);
+    try {
+      await apiPost("/api/auth/change-password", {
+        currentPassword: currentPwd,
+        newPassword: newPwd,
+      });
+      toast.success("Password updated successfully");
+      setCurrentPwd("");
+      setNewPwd("");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to change password");
+    } finally {
+      setChangingPwd(false);
+    }
+  }
+
+  async function handleChangeEmail() {
+    setChangingEmail(true);
+    try {
+      const res = await apiPost<{ newEmail: string }>("/api/auth/change-email", {
+        password: emailPwd,
+        newEmail,
+      });
+      toast.success(`Email updated to ${res.newEmail}. Please log in again.`);
+      setNewEmail("");
+      setEmailPwd("");
+      setTimeout(() => {
+        setSession(null);
+        setPortal("agency");
+        window.location.reload();
+      }, 2000);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to change email");
+    } finally {
+      setChangingEmail(false);
+    }
+  }
 
   const bccEmail = selectedClient?.bccEmail ?? null;
 
@@ -319,6 +365,72 @@ export function ClientSettings() {
               setNotifications((n) => ({ ...n, weeklySummary: v }))
             }
           />
+        </CardContent>
+      </Card>
+
+      {/* Change Email */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Mail className="h-5 w-5 text-primary" />
+            Change Email
+          </CardTitle>
+          <CardDescription>Update your login email address.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3 max-w-sm">
+            <Input
+              type="email"
+              placeholder="New email address"
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+            />
+            <Input
+              type="password"
+              placeholder="Confirm with your current password"
+              value={emailPwd}
+              onChange={(e) => setEmailPwd(e.target.value)}
+            />
+            <Button
+              onClick={handleChangeEmail}
+              disabled={changingEmail || !newEmail || !emailPwd}
+            >
+              {changingEmail ? "Updating..." : "Update Email"}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Change Password */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Lock className="h-5 w-5 text-primary" />
+            Change Password
+          </CardTitle>
+          <CardDescription>Update your login password.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3 max-w-sm">
+            <Input
+              type="password"
+              placeholder="Current password"
+              value={currentPwd}
+              onChange={(e) => setCurrentPwd(e.target.value)}
+            />
+            <Input
+              type="password"
+              placeholder="New password (min 8 characters)"
+              value={newPwd}
+              onChange={(e) => setNewPwd(e.target.value)}
+            />
+            <Button
+              onClick={handleChangePassword}
+              disabled={changingPwd || !currentPwd || !newPwd}
+            >
+              {changingPwd ? "Updating..." : "Update Password"}
+            </Button>
+          </div>
         </CardContent>
       </Card>
 

@@ -17,10 +17,12 @@ import {
   CheckCircle2,
   Rocket,
   type LucideIcon,
+  Lock,
 } from "lucide-react";
-import { apiGet } from "@/lib/api-client";
+import { apiGet, apiPost } from "@/lib/api-client";
+import { useAppStore } from "@/lib/store";
 import { PageHeader } from "@/components/shared";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Collapsible,
@@ -28,7 +30,9 @@ import {
   CollapsibleContent,
 } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 type ConfigStatusValue = "demo" | "ok" | "warn";
 
@@ -400,6 +404,142 @@ export function AgencySetup() {
           </div>
         </Card>
       )}
+
+      {/* Admin account security */}
+      <AdminAccountSecurity />
     </div>
+  );
+}
+
+function AdminAccountSecurity() {
+  const session = useAppStore((s) => s.session);
+  return (
+    <>
+      <AdminEmailChange currentEmail={session?.email || ""} />
+      <AdminPasswordChange />
+    </>
+  );
+}
+
+function AdminEmailChange({ currentEmail }: { currentEmail: string }) {
+  const [password, setPassword] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleChange(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const res = await apiPost<{ newEmail: string }>("/api/auth/change-email", {
+        password,
+        newEmail,
+      });
+      toast.success(`Email updated to ${res.newEmail}. Please log in again with your new email.`);
+      setPassword("");
+      setNewEmail("");
+      // Force re-login since the session is tied to the old email context
+      setTimeout(() => {
+        useAppStore.getState().setSession(null);
+        window.location.reload();
+      }, 2000);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to change email");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Mail className="h-5 w-5 text-primary" />
+          Change Admin Email
+        </CardTitle>
+        <CardDescription>
+          Current: <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{currentEmail}</code>
+          <br />
+          Use your own email instead of the default admin email for security.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleChange} className="space-y-3 max-w-sm">
+          <Input
+            type="email"
+            placeholder="New email address"
+            value={newEmail}
+            onChange={(e) => setNewEmail(e.target.value)}
+            required
+          />
+          <Input
+            type="password"
+            placeholder="Confirm with your current password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          <Button type="submit" disabled={loading || !newEmail || !password}>
+            {loading ? "Updating..." : "Update Email"}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AdminPasswordChange() {
+  const [currentPwd, setCurrentPwd] = useState("");
+  const [newPwd, setNewPwd] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleChange(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await apiPost("/api/auth/change-password", {
+        currentPassword: currentPwd,
+        newPassword: newPwd,
+      });
+      toast.success("Password updated");
+      setCurrentPwd("");
+      setNewPwd("");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to change password");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Lock className="h-5 w-5 text-primary" />
+          Change Admin Password
+        </CardTitle>
+        <CardDescription>Update your agency admin login password.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleChange} className="space-y-3 max-w-sm">
+          <Input
+            type="password"
+            placeholder="Current password"
+            value={currentPwd}
+            onChange={(e) => setCurrentPwd(e.target.value)}
+            required
+          />
+          <Input
+            type="password"
+            placeholder="New password (min 8 characters)"
+            value={newPwd}
+            onChange={(e) => setNewPwd(e.target.value)}
+            required
+          />
+          <Button type="submit" disabled={loading || !currentPwd || !newPwd}>
+            {loading ? "Updating..." : "Update Password"}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
