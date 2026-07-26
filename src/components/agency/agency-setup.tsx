@@ -20,6 +20,7 @@ import {
   Lock,
 } from "lucide-react";
 import { apiGet, apiPost } from "@/lib/api-client";
+import { useAppStore } from "@/lib/store";
 import { PageHeader } from "@/components/shared";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -404,9 +405,85 @@ export function AgencySetup() {
         </Card>
       )}
 
-      {/* Admin password change */}
-      <AdminPasswordChange />
+      {/* Admin account security */}
+      <AdminAccountSecurity />
     </div>
+  );
+}
+
+function AdminAccountSecurity() {
+  const session = useAppStore((s) => s.session);
+  return (
+    <>
+      <AdminEmailChange currentEmail={session?.email || ""} />
+      <AdminPasswordChange />
+    </>
+  );
+}
+
+function AdminEmailChange({ currentEmail }: { currentEmail: string }) {
+  const [password, setPassword] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleChange(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const res = await apiPost<{ newEmail: string }>("/api/auth/change-email", {
+        password,
+        newEmail,
+      });
+      toast.success(`Email updated to ${res.newEmail}. Please log in again with your new email.`);
+      setPassword("");
+      setNewEmail("");
+      // Force re-login since the session is tied to the old email context
+      setTimeout(() => {
+        useAppStore.getState().setSession(null);
+        window.location.reload();
+      }, 2000);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to change email");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Mail className="h-5 w-5 text-primary" />
+          Change Admin Email
+        </CardTitle>
+        <CardDescription>
+          Current: <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{currentEmail}</code>
+          <br />
+          Use your own email instead of the default admin email for security.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleChange} className="space-y-3 max-w-sm">
+          <Input
+            type="email"
+            placeholder="New email address"
+            value={newEmail}
+            onChange={(e) => setNewEmail(e.target.value)}
+            required
+          />
+          <Input
+            type="password"
+            placeholder="Confirm with your current password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          <Button type="submit" disabled={loading || !newEmail || !password}>
+            {loading ? "Updating..." : "Update Email"}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
 
