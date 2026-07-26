@@ -12,7 +12,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "bash scripts/set-provider.sh && prisma migrate dev",
     "db:reset": "bash scripts/set-provider.sh && prisma migrate reset",
-    "seed": "bash scripts/set-provider.sh && bun run prisma/seed.ts"
+    "seed": "bash scripts/set-provider.sh && bun run prisma/seed.ts",
+    "wipe": "bash scripts/set-provider.sh && bun run scripts/wipe-demo-data.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

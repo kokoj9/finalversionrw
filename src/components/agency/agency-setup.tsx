@@ -17,10 +17,11 @@ import {
   CheckCircle2,
   Rocket,
   type LucideIcon,
+  Lock,
 } from "lucide-react";
-import { apiGet } from "@/lib/api-client";
+import { apiGet, apiPost } from "@/lib/api-client";
 import { PageHeader } from "@/components/shared";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Collapsible,
@@ -28,7 +29,9 @@ import {
   CollapsibleContent,
 } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 type ConfigStatusValue = "demo" | "ok" | "warn";
 
@@ -400,6 +403,66 @@ export function AgencySetup() {
           </div>
         </Card>
       )}
+
+      {/* Admin password change */}
+      <AdminPasswordChange />
     </div>
+  );
+}
+
+function AdminPasswordChange() {
+  const [currentPwd, setCurrentPwd] = useState("");
+  const [newPwd, setNewPwd] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleChange(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await apiPost("/api/auth/change-password", {
+        currentPassword: currentPwd,
+        newPassword: newPwd,
+      });
+      toast.success("Password updated");
+      setCurrentPwd("");
+      setNewPwd("");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to change password");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Lock className="h-5 w-5 text-primary" />
+          Change Admin Password
+        </CardTitle>
+        <CardDescription>Update your agency admin login password.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleChange} className="space-y-3 max-w-sm">
+          <Input
+            type="password"
+            placeholder="Current password"
+            value={currentPwd}
+            onChange={(e) => setCurrentPwd(e.target.value)}
+            required
+          />
+          <Input
+            type="password"
+            placeholder="New password (min 8 characters)"
+            value={newPwd}
+            onChange={(e) => setNewPwd(e.target.value)}
+            required
+          />
+          <Button type="submit" disabled={loading || !currentPwd || !newPwd}>
+            {loading ? "Updating..." : "Update Password"}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
