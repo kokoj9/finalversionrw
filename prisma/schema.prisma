@@ -7,8 +7,8 @@ generator client {
 
 datasource db {
   // LOCAL SANDBOX: SQLite (port 5432 blocked). PRODUCTION: change to "postgresql".
-  // On Vercel: set provider = "sqlite" and DATABASE_URL to your Supabase URL.
-  provider = "sqlite"
+  // On Vercel: set provider = "postgresql" and DATABASE_URL to your Supabase URL.
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 

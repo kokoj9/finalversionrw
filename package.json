@@ -4,15 +4,15 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000 2>&1 | tee dev.log",
-    "build": "bash scripts/set-provider.sh && prisma generate && next build",
+    "build": "prisma generate && next build",
     "postinstall": "prisma generate",
     "start": "next start",
     "lint": "eslint .",
-    "db:push": "bash scripts/set-provider.sh && prisma db push",
+    "db:push": "prisma db push",
     "db:generate": "prisma generate",
-    "db:migrate": "bash scripts/set-provider.sh && prisma migrate dev",
+    "db:migrate": "prisma migrate dev",
     "db:reset": "bash scripts/set-provider.sh && prisma migrate reset",
-    "seed": "bash scripts/set-provider.sh && bun run prisma/seed.ts",
+    "seed": "bun run prisma/seed.ts",
     "wipe": "bash scripts/set-provider.sh && bun run scripts/wipe-demo-data.ts"
   },
   "dependencies": {
