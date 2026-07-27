@@ -1,6 +1,6 @@
-import { db } from "@/lib/db";
+ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { ok, bad, unauthorized, serverError } from "@/lib/api";
+import { ok, unauthorized, serverError } from "@/lib/api";
 
 // GET /api/campaigns?clientId=...
 export async function GET(req: Request) {
@@ -45,8 +45,4 @@ export async function GET(req: Request) {
     console.error(e);
     return serverError();
   }
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> f0be867 (Fix admin API endpoints)
