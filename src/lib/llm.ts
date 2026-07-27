@@ -84,7 +84,7 @@ function fallbackReply(
   service: string,
   sentiment: "POSITIVE" | "NEUTRAL" | "NEGATIVE"
 ): string {
-  const first = name.split(" ")[0] || "there";
+  const first = (name || "there").split(" ")[0] || "there";
   if (sentiment === "POSITIVE") {
     return `Thank you, ${first}! We are so glad you loved your ${service} with ${business}. Your kind words mean the world to our team, and we cannot wait to welcome you back.`;
   }

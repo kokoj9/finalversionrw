@@ -213,7 +213,9 @@ export function AppShell() {
 
   const initials = session?.name
     ? session.name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()
-    : "??";
+    : session?.email
+      ? session.email.slice(0, 2).toUpperCase()
+      : "??";
 
   function renderView() {
     if (isAgency) {

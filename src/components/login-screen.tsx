@@ -39,7 +39,7 @@ export function LoginScreen() {
       const session = await apiPost<SessionUser>("/api/auth/login", { email, password });
       setSession(session);
       setPortal(session.role === "ADMIN" ? "agency" : "client");
-      toast.success(`Welcome back, ${session.name.split(" ")[0]}`);
+      toast.success(`Welcome back, ${session.name?.split(" ")[0] || session.email}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Login failed");
     } finally {
