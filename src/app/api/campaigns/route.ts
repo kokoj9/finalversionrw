@@ -45,4 +45,8 @@ export async function GET(req: Request) {
     console.error(e);
     return serverError();
   }
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> f0be867 (Fix admin API endpoints)
