@@ -1,24 +1,27 @@
-import { db } from "@/lib/db";
-import { getSession } from "@/lib/auth";
-import { ok, bad, unauthorized, serverError } from "@/lib/api";
-
-// GET /api/reviews?clientId=...&status=...
 export async function GET(req: Request) {
   try {
     const session = await getSession();
     if (!session) return unauthorized();
+
     const { searchParams } = new URL(req.url);
     const clientId = searchParams.get("clientId");
-    if (!clientId) return bad("clientId is required");
-    if (session.role !== "ADMIN" && session.clientId !== clientId) return unauthorized();
     const status = searchParams.get("status");
-    const where: Record<string, unknown> = { clientId };
+
+    const where: any =
+      session.role === "ADMIN"
+        ? clientId
+          ? { clientId }
+          : {}
+        : { clientId: session.clientId! };
+
     if (status) where.replyStatus = status;
+
     const reviews = await db.review.findMany({
       where,
       orderBy: { reviewDate: "desc" },
       take: 200,
     });
+
     return ok(
       reviews.map((r) => ({
         ...r,
