@@ -82,7 +82,7 @@ export function ClientDashboard() {
   const selectedClient = useAppStore((s) => s.selectedClient);
   const setClientView = useAppStore((s) => s.setClientView);
 
-  const { data: stats, isLoading } = useQuery({
+  const { data: stats, isLoading, isError } = useQuery({
     queryKey: ["client-stats", clientId],
     queryFn: () => apiGet<ClientStats>(`/api/clients/${clientId}/stats`),
     enabled: !!clientId,
@@ -131,6 +131,26 @@ export function ClientDashboard() {
   // Show a calm full-screen setup card instead of the analytics dashboard.
   if (selectedClient && !selectedClient.webhookConnected) {
     return <ZeroState />;
+  }
+
+  if (!clientId) {
+    return (
+      <EmptyState
+        icon={ActivityIcon}
+        title="Account not linked"
+        description="Your login is not linked to a business yet. Contact your agency."
+      />
+    );
+  }
+
+  if (isError) {
+    return (
+      <EmptyState
+        icon={AlertTriangle}
+        title="Could not load dashboard"
+        description="Try refreshing the page. If this keeps happening, sign out and sign in again."
+      />
+    );
   }
 
   if (isLoading || !stats) {

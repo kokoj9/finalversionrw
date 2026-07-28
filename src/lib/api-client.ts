@@ -9,18 +9,43 @@ export class ApiError extends Error {
   }
 }
 
+type ApiEnvelope<T> = {
+  success?: boolean;
+  data?: T;
+  message?: string;
+  error?: string;
+};
+
 async function handle<T>(res: Response): Promise<T> {
+  let body: unknown;
+  try {
+    body = await res.json();
+  } catch {
+    if (!res.ok) throw new ApiError(res.statusText, res.status);
+    throw new ApiError("Invalid JSON response", res.status);
+  }
+
+  const envelope = body as ApiEnvelope<T>;
+
   if (!res.ok) {
-    let msg = res.statusText;
-    try {
-      const body = await res.json();
-      msg = body.error || msg;
-    } catch {
-      /* ignore */
-    }
+    const msg =
+      (typeof envelope?.message === "string" && envelope.message) ||
+      (typeof envelope?.error === "string" && envelope.error) ||
+      res.statusText;
     throw new ApiError(msg, res.status);
   }
-  return res.json() as Promise<T>;
+
+  if (
+    envelope &&
+    typeof envelope === "object" &&
+    "success" in envelope &&
+    envelope.success === true &&
+    "data" in envelope
+  ) {
+    return envelope.data as T;
+  }
+
+  return body as T;
 }
 
 export async function apiGet<T>(path: string): Promise<T> {
